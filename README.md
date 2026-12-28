@@ -17,39 +17,14 @@
 
 ## 配置与运行
 
-1. 将 [config.example.json](config.example.json) 复制为 `config.json`。把两处 `WOL` 的 `mac` 改为目标电脑的网卡地址，并按下方部署说明保留本机需要的规则。
-2. 设置环境变量 `BEMFA_TOKEN`，或将巴法云私钥填入 `mqtt.token`。环境变量优先。
-3. 运行 `bemfa --watch` 查看消息，再运行 `bemfa --dry-run` 预览匹配的动作。每次切换模式前按 `Ctrl+C` 退出。
-4. 确认无误后运行 `bemfa`，默认订阅主题并执行规则。按 `Ctrl+C` 退出。
-
-用 `-c` 或 `--config` 指定配置文件，可与 `--watch` 或 `--dry-run` 搭配使用。程序优先使用命令行指定的路径，其次读取 `BEMFA_CONFIG`，默认使用当前工作目录下的 `config.json`。
+1. 设置环境变量 `BEMFA_TOKEN`，或将巴法云私钥填入 `mqtt.token`。
+2. 运行 `bemfa --watch` 查看消息，再运行 `bemfa --dry-run` 预览匹配的动作。
+3. 确认无误后运行 `bemfa`，默认订阅主题并执行规则。按 `Ctrl+C` 退出。
 
 ```sh
 bemfa --watch --config config.json
 bemfa --dry-run --config custom.json
 ```
-
-所有模式都会在连接前使用内嵌的 [JSON Schema](https://raw.githubusercontent.com/yvvw/bemfa/main/config.schema.json) 校验配置。校验失败时程序会报错退出。修改配置后请重启程序。
-
-## 部署
-
-要在电脑关机后唤醒它，可在同一局域网内分两台设备运行 `bemfa`：
-
-- **常开设备**保留开合百分比 1 和 4 的规则，负责发送网络唤醒包。Linux 不支持 Windows 电源操作，需删除相应规则。
-- **目标 Windows 电脑**保留开合百分比 2 和 3 的规则，负责本机关机和重启。
-
-两台设备共用同一巴法云私钥时，请确认两个客户端都能保持在线并收到消息。
-
-## 规则与连接
-
-- 同一设备的每条规则必须使用不同的开合百分比值，范围为 1 到 100 的整数。只有 `--watch` 模式会显示保留消息。
-- 动作按顺序执行，任一动作失败后停止。可在动作之间插入 `{"type":"DELAY","duration":"10s"}` 等待 10 秒。
-- 动作超时 `timeout` 默认为 `10s`，规则冷却时间 `cooldown` 默认为 `5s`。Windows 关机和重启共用 30 秒冷却时间。
-- MQTT 默认连接 `ssl://bemfa.com:9503`，连接超时 `connect_timeout` 和操作超时 `op_timeout` 均默认为 `5s`。使用明文 TCP 时需将 `allow_plaintext` 设为 `true`。
-
-## 开发
-
-使用 Go 1.27，运行 `go vet ./...` 和 `go test ./...`。Linux CI 还会运行 `go test -race ./...`。
 
 ## 支持的动作
 
