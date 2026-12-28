@@ -17,11 +17,11 @@ import (
 
 const defaultServer = "ssl://bemfa.com:9503"
 
-//go:embed bemfa.schema.json
+//go:embed config.schema.json
 var schemaJSON []byte
 
 var configSchema = sync.OnceValues(func() (*jsonschema.Schema, error) {
-	const name = "https://bemfa.invalid/bemfa.schema.json"
+	const name = "https://bemfa.invalid/config.schema.json"
 	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(schemaJSON))
 	if err != nil {
 		return nil, err

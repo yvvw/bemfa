@@ -1,5 +1,5 @@
 {
-  "$schema": "./bemfa.schema.json",
+  "$schema": "./config.schema.json",
   "mqtt": { "token": "" },
   "rules": [
     {

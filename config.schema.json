@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bemfa light controls",
+  "description": "Use one rule per device and brightness level.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rules"],
+  "properties": {
+    "$schema": {"type":"string", "minLength":1, "description":"Editor schema path.", "examples":["./config.schema.json"]},
+    "mqtt": {"$ref":"#/$defs/mqtt"},
+    "rules": {"type":"array", "description":"Rules for incoming brightness commands.", "minItems":1, "uniqueItems":true, "items":{"$ref":"#/$defs/rule"}},
+    "unsubscribe": {
+      "type":"object", "additionalProperties":false, "description":"Settings for unsubscribe mode.",
+      "properties": {
+        "topics":{"type":"array", "minItems":1, "description":"Full topic names. Defaults to all rule topics.", "items":{"type":"string","pattern":"^[^+#\\s\\x00]+002$"}, "examples":[["PC002"]]},
+        "times":{"type":"integer", "minimum":1, "default":1, "description":"Number of unsubscribe requests."}
+      }
+    }
+  },
+  "$defs": {
+    "duration": {
+      "type":"string", "description":"Positive Go duration. Combined units are allowed.",
+      "pattern":"^([0-9]+(\\.[0-9]+)?(ns|us|µs|μs|ms|s|m|h))+$", "not":{"pattern":"^(0+(\\.0+)?(ns|us|µs|μs|ms|s|m|h))+$"},
+      "examples":["500ms","10s","1m30s","1.5h"]
+    },
+    "mqtt": {
+      "type":"object", "additionalProperties":false, "description":"MQTT connection settings. TLS is the default.",
+      "properties": {
+        "server":{"type":"string","pattern":"^(ssl|tcp)://(\\[[0-9A-Fa-f:]+\\]|[A-Za-z0-9.-]+):([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$","default":"ssl://bemfa.com:9503","description":"Broker URL with a port from 1 to 65535."},
+        "token":{"type":"string","description":"Bemfa key. BEMFA_TOKEN takes precedence."},
+        "allow_plaintext":{"type":"boolean","default":false,"description":"Allow unencrypted TCP."},
+        "connect_timeout":{"$ref":"#/$defs/duration","default":"5s","description":"Timeout per connection attempt."},
+        "op_timeout":{"$ref":"#/$defs/duration","default":"5s","description":"Timeout per subscribe or unsubscribe request."}
+      },
+      "if":{"required":["server"],"properties":{"server":{"pattern":"^tcp://"}}},
+      "then":{"required":["allow_plaintext"],"properties":{"allow_plaintext":{"const":true}}}
+    },
+    "rule": {
+      "type":"object", "additionalProperties":false, "required":["type","device","payload","actions"],
+      "properties": {
+        "type":{"type":"string","enum":["LIGHT"],"description":"Light device with topic suffix 002."},
+        "device":{"type":"string","pattern":"^[^+#\\s\\x00]+$","maxLength":65532,"description":"Case-sensitive device name without the suffix.","examples":["PC"]},
+        "payload":{"type":"integer","minimum":1,"maximum":100,"description":"Brightness percentage when the light is on.","examples":[1,2,3]},
+        "cooldown":{"$ref":"#/$defs/duration","default":"5s","description":"Wait time after the rule finishes."},
+        "actions":{
+          "type":"array","minItems":1,"description":"Run in order and stop on failure. At most one power action per rule.",
+          "items":{"oneOf":[{"$ref":"#/$defs/wol"},{"$ref":"#/$defs/power"},{"$ref":"#/$defs/delay"}]},
+          "contains":{"$ref":"#/$defs/power"},"minContains":0,"maxContains":1
+        }
+      }
+    },
+    "timeout":{"$ref":"#/$defs/duration","default":"10s","description":"Timeout per action."},
+    "wol":{
+      "title":"Wake-on-LAN", "type":"object","additionalProperties":false,"required":["type","mac"],
+      "properties":{
+        "type":{"const":"WOL"},
+        "mac":{"type":"string","pattern":"^([a-fA-F0-9]{2}(:[a-fA-F0-9]{2}){5}|[a-fA-F0-9]{2}(-[a-fA-F0-9]{2}){5})$","examples":["02:00:00:00:00:01"],"description":"Six-byte MAC address of the target adapter."},
+        "interface":{"type":"string","pattern":"\\S","description":"Sending interface. Defaults to the system route.","examples":["Ethernet 2","eth0"]},
+        "timeout":{"$ref":"#/$defs/timeout"}
+      }
+    },
+    "power":{
+      "title":"Local Windows power control", "type":"object","additionalProperties":false,"required":["type"],
+      "properties":{"type":{"enum":["WINDOWS_SHUTDOWN","WINDOWS_REBOOT"],"description":"Shut down or restart immediately. Both share a 30-second cooldown."},"timeout":{"$ref":"#/$defs/timeout"}}
+    },
+    "delay":{
+      "title":"Delay", "type":"object","additionalProperties":false,"required":["type","duration"],
+      "properties":{"type":{"const":"DELAY"},"duration":{"$ref":"#/$defs/duration","description":"Wait before the next action. Canceled on exit."}},
+      "examples":[{"type":"DELAY","duration":"10s"}]
+    }
+  }
+}

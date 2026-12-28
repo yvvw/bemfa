@@ -24,7 +24,7 @@ archives:
     files:
       - README.md
       - config.example.json
-      - bemfa.schema.json
+      - config.schema.json
       - config.linux.example.json
     format_overrides:
       - goos: windows
