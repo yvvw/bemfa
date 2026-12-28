@@ -22,7 +22,7 @@ Use `BEMFA_CONFIG` to select another file. All modes validate the configuration 
 
 ## Deployment
 
-Use [config.linux.example.json](config.linux.example.json) on an always-on LAN host for Wake-on-LAN. Keep only rules 2 and 3 on the Windows PC. Linux rejects Windows actions. Verify that both clients stay connected with the same Bemfa key.
+For a two-host setup, keep rules 1 and 4 on an always-on LAN host and rules 2 and 3 on the Windows PC. Linux rejects Windows actions. Verify that both clients stay connected with the same Bemfa key.
 
 ## Rules
 

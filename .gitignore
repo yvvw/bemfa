@@ -5,6 +5,5 @@ dist/
 /config.*.json
 !/config.schema.json
 !/config.example.json
-!/config.*.example.json
 /bemfa.exe
 /bemfa

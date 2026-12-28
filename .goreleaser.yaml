@@ -25,7 +25,6 @@ archives:
       - README.md
       - config.example.json
       - config.schema.json
-      - config.linux.example.json
     format_overrides:
       - goos: windows
         formats: zip

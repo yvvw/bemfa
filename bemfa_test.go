@@ -71,7 +71,7 @@ func TestExampleRoutes(t *testing.T) {
 
 func TestModes(t *testing.T) {
 	t.Setenv("BEMFA_TOKEN", "test")
-	t.Setenv("BEMFA_CONFIG", "config.linux.example.json")
+	setConfig(t, `{"rules":[{"type":"LIGHT","device":"PC","payload":1,"actions":[{"type":"WOL","mac":"02:00:00:00:00:01"}]}]}`)
 	old := slog.Default()
 	defer slog.SetDefault(old)
 	for _, mode := range []string{"watch", "dry-run", "unsubscribe"} {
