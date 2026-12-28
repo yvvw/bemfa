@@ -10,7 +10,7 @@
   "rules": [
     {
       "type": "LIGHT",
-      "device": "PC",
+      "device": "ASSESTANT",
       "payload": 1,
       "actions": [
         { "type": "WOL", "mac": "02:00:00:00:00:01" }
@@ -18,21 +18,21 @@
     },
     {
       "type": "LIGHT",
-      "device": "PC",
+      "device": "ASSESTANT",
       "payload": 2,
       "cooldown": "30s",
       "actions": [{ "type": "WINDOWS_SHUTDOWN" }]
     },
     {
       "type": "LIGHT",
-      "device": "PC",
+      "device": "ASSESTANT",
       "payload": 3,
       "cooldown": "30s",
       "actions": [{ "type": "WINDOWS_REBOOT" }]
     },
     {
       "type": "LIGHT",
-      "device": "PC",
+      "device": "ASSESTANT",
       "payload": 4,
       "actions": [
         { "type": "DELAY", "duration": "10s" },

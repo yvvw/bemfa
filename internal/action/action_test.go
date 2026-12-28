@@ -18,7 +18,7 @@ func newTestLogger() (*slog.Logger, *bytes.Buffer) {
 }
 
 func light(n int, actions ...Action) Rule {
-	return Rule{Type: Light, Device: "PC", Payload: n, Actions: actions}
+	return Rule{Type: Light, Device: "ASSESTANT", Payload: n, Actions: actions}
 }
 
 func TestBrightness(t *testing.T) {
@@ -45,16 +45,16 @@ func TestPowerGuard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(d.Topics(), []string{"PC002"}) {
+	if !slices.Equal(d.Topics(), []string{"ASSESTANT002"}) {
 		t.Fatal(d.Topics())
 	}
-	d.Dispatch(t.Context(), "PC002", []byte("on#3"), true)
+	d.Dispatch(t.Context(), "ASSESTANT002", []byte("on#3"), true)
 	var wg sync.WaitGroup
 	for range 50 {
-		wg.Go(func() { d.Dispatch(t.Context(), "PC002", []byte("on#2#1"), false) })
+		wg.Go(func() { d.Dispatch(t.Context(), "ASSESTANT002", []byte("on#2#1"), false) })
 	}
 	wg.Wait()
-	if err := d.Dispatch(t.Context(), "PC002", []byte("on#3"), false); err == nil || calls.Load() != 1 {
+	if err := d.Dispatch(t.Context(), "ASSESTANT002", []byte("on#3"), false); err == nil || calls.Load() != 1 {
 		t.Fatal("power cooldown not shared")
 	}
 }
@@ -75,10 +75,10 @@ func TestSequence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := d.Dispatch(t.Context(), "PC002", []byte("on#1"), false); !errors.Is(err, failure) {
+	if err := d.Dispatch(t.Context(), "ASSESTANT002", []byte("on#1"), false); !errors.Is(err, failure) {
 		t.Fatal(err)
 	}
-	d.Dispatch(t.Context(), "PC002", []byte("on#1"), false)
+	d.Dispatch(t.Context(), "ASSESTANT002", []byte("on#1"), false)
 	if !slices.Equal(got, []string{"eth0", "eth1"}) {
 		t.Fatal(got)
 	}
@@ -92,10 +92,10 @@ func TestCancellationAndTimeout(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), time.Millisecond)
 	defer cancel()
-	if err := d.Dispatch(ctx, "PC002", []byte("on#1"), false); !errors.Is(err, context.DeadlineExceeded) {
+	if err := d.Dispatch(ctx, "ASSESTANT002", []byte("on#1"), false); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatal(err)
 	}
-	if err := d.Dispatch(t.Context(), "PC002", []byte("on#2"), false); !errors.Is(err, context.DeadlineExceeded) {
+	if err := d.Dispatch(t.Context(), "ASSESTANT002", []byte("on#2"), false); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatal(err)
 	}
 }

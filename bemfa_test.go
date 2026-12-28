@@ -63,7 +63,7 @@ func TestExampleRoutes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := d.Dispatch(t.Context(), "PC002", []byte(payload), false); err != nil || got != want {
+		if err := d.Dispatch(t.Context(), "ASSESTANT002", []byte(payload), false); err != nil || got != want {
 			t.Fatalf("%s got %s %v", payload, got, err)
 		}
 	}
@@ -98,7 +98,7 @@ func TestParseArgs(t *testing.T) {
 
 func TestModes(t *testing.T) {
 	t.Setenv("BEMFA_TOKEN", "test")
-	setConfig(t, `{"rules":[{"type":"LIGHT","device":"PC","payload":1,"actions":[{"type":"WOL","mac":"02:00:00:00:00:01"}]}]}`)
+	setConfig(t, `{"rules":[{"type":"LIGHT","device":"ASSESTANT","payload":1,"actions":[{"type":"WOL","mac":"02:00:00:00:00:01"}]}]}`)
 	old := slog.Default()
 	defer slog.SetDefault(old)
 	for _, mode := range []string{"watch", "dry-run", "unsubscribe"} {
@@ -111,7 +111,7 @@ func TestModes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if r.opts.Server != defaultServer || r.calls != 1 || !slices.Equal(r.topics, []string{"PC002"}) {
+		if r.opts.Server != defaultServer || r.calls != 1 || !slices.Equal(r.topics, []string{"ASSESTANT002"}) {
 			t.Fatal(mode, r.topics)
 		}
 		logs := buf.String()
@@ -124,7 +124,7 @@ func TestModes(t *testing.T) {
 	}
 }
 
-const sample = `{"rules":[{"type":"LIGHT","device":"PC","payload":1,"actions":[{"type":"DELAY","duration":"1m30s"}]}]}`
+const sample = `{"rules":[{"type":"LIGHT","device":"ASSESTANT","payload":1,"actions":[{"type":"DELAY","duration":"1m30s"}]}]}`
 
 func TestSchema(t *testing.T) {
 	t.Setenv("BEMFA_TOKEN", "test")
@@ -137,7 +137,7 @@ func TestSchema(t *testing.T) {
 		{`"rules"`, `"mqtt":{"server":"tcp://host:1883"},"rules"`},
 		{"LIGHT", "light"},
 		{"LIGHT", "OUTLET"},
-		{"PC", "#"},
+		{"ASSESTANT", "#"},
 		{`"payload":1`, `"payload":"1"`},
 		{`"payload":1`, `"payload":101`},
 		{"1m30s", "0s"},
@@ -158,10 +158,10 @@ func TestSchema(t *testing.T) {
 
 func TestRejectBeforeConnect(t *testing.T) {
 	t.Setenv("BEMFA_TOKEN", "test")
-	setConfig(t, strings.TrimSuffix(sample, `]}`)+`,{"type":"LIGHT","device":"PC","payload":1,"actions":[{"type":"DELAY","duration":"2s"}]}]}`)
+	setConfig(t, strings.TrimSuffix(sample, `]}`)+`,{"type":"LIGHT","device":"ASSESTANT","payload":1,"actions":[{"type":"DELAY","duration":"2s"}]}]}`)
 	for _, mode := range []string{"subscribe", "watch", "dry-run", "unsubscribe"} {
 		r := new(recorder)
-		if err := run(t.Context(), []string{mode}, r); err == nil || !strings.Contains(err.Error(), "duplicate PC002") || r.opts.Token != "" {
+		if err := run(t.Context(), []string{mode}, r); err == nil || !strings.Contains(err.Error(), "duplicate ASSESTANT002") || r.opts.Token != "" {
 			t.Fatal(mode, err)
 		}
 	}
