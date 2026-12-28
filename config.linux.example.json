@@ -1,5 +1,5 @@
 {
-  "$schema": "./config.schema.json",
+  "$schema": "https://raw.githubusercontent.com/yvvw/bemfa/main/config.schema.json",
   "mqtt": { "token": "" },
   "rules": [
     {
@@ -7,6 +7,15 @@
       "device": "PC",
       "payload": 1,
       "actions": [{ "type": "WOL", "mac": "02:00:00:00:00:01" }]
+    },
+    {
+      "type": "LIGHT",
+      "device": "PC",
+      "payload": 4,
+      "actions": [
+        { "type": "DELAY", "duration": "10s" },
+        { "type": "WOL", "mac": "02:00:00:00:00:01" }
+      ]
     }
   ]
 }

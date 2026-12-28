@@ -1,12 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/yvvw/bemfa/main/config.schema.json",
   "title": "Bemfa light controls",
   "description": "Use one rule per device and brightness level.",
   "type": "object",
   "additionalProperties": false,
   "required": ["rules"],
   "properties": {
-    "$schema": {"type":"string", "minLength":1, "description":"Editor schema path.", "examples":["./config.schema.json"]},
+    "$schema": {"type":"string", "minLength":1, "description":"Editor schema URL.", "examples":["https://raw.githubusercontent.com/yvvw/bemfa/main/config.schema.json"]},
     "mqtt": {"$ref":"#/$defs/mqtt"},
     "rules": {"type":"array", "description":"Rules for incoming brightness commands.", "minItems":1, "uniqueItems":true, "items":{"$ref":"#/$defs/rule"}},
     "unsubscribe": {

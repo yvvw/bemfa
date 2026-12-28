@@ -21,7 +21,7 @@ const defaultServer = "ssl://bemfa.com:9503"
 var schemaJSON []byte
 
 var configSchema = sync.OnceValues(func() (*jsonschema.Schema, error) {
-	const name = "https://bemfa.invalid/config.schema.json"
+	const name = "https://raw.githubusercontent.com/yvvw/bemfa/main/config.schema.json"
 	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(schemaJSON))
 	if err != nil {
 		return nil, err
