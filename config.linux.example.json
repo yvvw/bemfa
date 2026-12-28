@@ -1,0 +1,12 @@
+{
+  "$schema": "./bemfa.schema.json",
+  "mqtt": { "token": "" },
+  "rules": [
+    {
+      "type": "LIGHT",
+      "device": "PC",
+      "payload": 1,
+      "actions": [{ "type": "WOL", "mac": "02:00:00:00:00:01" }]
+    }
+  ]
+}

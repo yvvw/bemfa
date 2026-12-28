@@ -1,0 +1,42 @@
+version: 2
+
+project_name: bemfa
+
+builds:
+  - main: .
+    flags:
+      - -trimpath
+    ldflags:
+      - -s
+      - -w
+      - -buildid=
+    env:
+      - CGO_ENABLED=0
+    targets:
+      - linux_arm64
+      - linux_amd64
+      - windows_amd64
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - formats:
+      - tar.gz
+    files:
+      - README.md
+      - config.example.json
+      - bemfa.schema.json
+      - config.linux.example.json
+    format_overrides:
+      - goos: windows
+        formats: zip
+    name_template: >-
+      {{ .ProjectName }}-{{ .Os }}-{{ .Arch }}
+      {{- if .Arm }}v{{ .Arm }}{{ end -}}
+      {{- if and .Amd64 (ne .Amd64 "v1") }}{{ .Amd64 }}{{ end -}}
+    wrap_in_directory: true
+
+snapshot:
+  version_template: "{{ .ShortCommit }}"
+
+checksum:
+  name_template: "checksums.txt"

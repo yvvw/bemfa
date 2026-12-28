@@ -1,0 +1,9 @@
+.idea/
+dist/
+/bemfa.json
+/config.json
+/config.*.json
+!/config.example.json
+!/config.*.example.json
+/bemfa.exe
+/bemfa
