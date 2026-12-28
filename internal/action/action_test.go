@@ -48,10 +48,16 @@ func TestPowerGuard(t *testing.T) {
 	if !slices.Equal(d.Topics(), []string{"ASSESTANT009"}) {
 		t.Fatal(d.Topics())
 	}
-	d.Dispatch(t.Context(), "ASSESTANT009", []byte("on#3"), true)
+	if err := d.Dispatch(t.Context(), "ASSESTANT009", []byte("on#3"), true); err != nil {
+		t.Fatal(err)
+	}
 	var wg sync.WaitGroup
 	for range 50 {
-		wg.Go(func() { d.Dispatch(t.Context(), "ASSESTANT009", []byte("on#2"), false) })
+		wg.Go(func() {
+			if err := d.Dispatch(t.Context(), "ASSESTANT009", []byte("on#2"), false); err != nil {
+				t.Error(err)
+			}
+		})
 	}
 	wg.Wait()
 	if err := d.Dispatch(t.Context(), "ASSESTANT009", []byte("on#3"), false); err == nil || calls.Load() != 1 {
@@ -78,7 +84,9 @@ func TestSequence(t *testing.T) {
 	if err := d.Dispatch(t.Context(), "ASSESTANT009", []byte("on#1"), false); !errors.Is(err, failure) {
 		t.Fatal(err)
 	}
-	d.Dispatch(t.Context(), "ASSESTANT009", []byte("on#1"), false)
+	if err := d.Dispatch(t.Context(), "ASSESTANT009", []byte("on#1"), false); err != nil {
+		t.Fatal(err)
+	}
 	if !slices.Equal(got, []string{"eth0", "eth1"}) {
 		t.Fatal(got)
 	}

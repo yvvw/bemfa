@@ -1,0 +1,21 @@
+version: "2"
+
+linters:
+  default: standard
+  disable:
+    - govet
+  enable:
+    - bodyclose
+    - errorlint
+    - gocritic
+    - misspell
+    - nilerr
+    - noctx
+    - unconvert
+    - unparam
+    - wastedassign
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

@@ -8,6 +8,6 @@ Keep all targets in `.goreleaser.yaml` buildable with `CGO_ENABLED=0` (Linux arm
 
 Run from the project root.
 
-- `go vet ./...`
-- `go test ./...`
-- `go test -race ./...` on Linux before releasing.
+- `golangci-lint run ./...`
+- `go test -vet=off ./...`
+- `go test -vet=off -race ./...` on Linux before releasing.

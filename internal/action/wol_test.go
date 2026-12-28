@@ -9,7 +9,8 @@ import (
 )
 
 func TestWOLSenderLoopbackMagicPacket(t *testing.T) {
-	pc, err := net.ListenPacket("udp4", "127.0.0.1:0")
+	var lc net.ListenConfig
+	pc, err := lc.ListenPacket(t.Context(), "udp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("listen udp4: %v", err)
 	}
