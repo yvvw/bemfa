@@ -40,11 +40,7 @@ type config struct {
 		ConnectTimeout action.Duration `json:"connect_timeout"`
 		OpTimeout      action.Duration `json:"op_timeout"`
 	} `json:"mqtt"`
-	Rules       []action.Rule `json:"rules"`
-	Unsubscribe struct {
-		Topics []string `json:"topics"`
-		Times  uint     `json:"times"`
-	} `json:"unsubscribe"`
+	Rules []action.Rule `json:"rules"`
 }
 
 func loadConfig(path string) (*config, error) {
@@ -67,7 +63,6 @@ func loadConfig(path string) (*config, error) {
 	c.MQTT.Server = defaultServer
 	c.MQTT.ConnectTimeout = action.Duration(5 * time.Second)
 	c.MQTT.OpTimeout = action.Duration(5 * time.Second)
-	c.Unsubscribe.Times = 1
 	// Decode the validated object so duplicate keys cannot merge extra fields.
 	validated, err := json.Marshal(doc)
 	if err != nil {
@@ -81,11 +76,6 @@ func loadConfig(path string) (*config, error) {
 	}
 	if strings.TrimSpace(c.MQTT.Token) == "" {
 		return nil, errors.New("set BEMFA_TOKEN or mqtt.token")
-	}
-	for _, topic := range c.Unsubscribe.Topics {
-		if len(topic) > 65535 {
-			return nil, errors.New("unsubscribe topic exceeds MQTT length limit")
-		}
 	}
 	return &c, nil
 }

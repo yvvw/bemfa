@@ -15,17 +15,17 @@ import (
 )
 
 func parseArgs(args []string) (string, string, error) {
-	usage := errors.New("usage: bemfa [-c FILE | --config FILE] [subscribe|unsubscribe|watch|dry-run]")
+	usage := errors.New("usage: bemfa [-c FILE | --config FILE] [--watch | --dry-run]")
 	var mode, path string
 	for len(args) > 0 {
 		arg := args[0]
 		args = args[1:]
 		switch arg {
-		case "subscribe", "unsubscribe", "watch", "dry-run":
+		case "--watch", "--dry-run":
 			if mode != "" {
 				return "", "", usage
 			}
-			mode = arg
+			mode = strings.TrimPrefix(arg, "--")
 		default:
 			key, value, inline := strings.Cut(arg, "=")
 			if path != "" || (key != "-c" && key != "--config") {
@@ -44,7 +44,7 @@ func parseArgs(args []string) (string, string, error) {
 		}
 	}
 	if mode == "" {
-		mode = "subscribe"
+		mode = "run"
 	}
 	if path == "" {
 		path = os.Getenv("BEMFA_CONFIG")
@@ -70,13 +70,6 @@ func run(ctx context.Context, args []string, broker session.Broker) error {
 	}
 	s := session.New(session.Config{Broker: broker, Server: cfg.MQTT.Server, Token: cfg.MQTT.Token,
 		ConnectTimeout: time.Duration(cfg.MQTT.ConnectTimeout), OpTimeout: time.Duration(cfg.MQTT.OpTimeout), IncludeRetained: mode == "watch"})
-	if mode == "unsubscribe" {
-		topics := cfg.Unsubscribe.Topics
-		if len(topics) == 0 {
-			topics = dispatcher.Topics()
-		}
-		return s.Unsubscribe(ctx, topics, cfg.Unsubscribe.Times)
-	}
 	return s.Subscribe(ctx, dispatcher.Topics(), func(msg session.Message) {
 		if mode == "watch" {
 			slog.Info("message", "topic", msg.Topic, "payload", string(msg.Payload), "retained", msg.Retained)

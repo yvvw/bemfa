@@ -172,45 +172,6 @@ func (s *Session) Subscribe(ctx context.Context, topics []string, handler Messag
 	return nil
 }
 
-// Unsubscribe connects once with a bounded timeout, unsubscribes deduplicated topics times times,
-// and always disconnects before returning.
-func (s *Session) Unsubscribe(ctx context.Context, topics []string, times uint) error {
-	deduped := dedupeTopics(topics)
-	if len(deduped) == 0 {
-		return errors.New("topics cannot be empty")
-	}
-	if times == 0 {
-		return errors.New("times must be greater than 0")
-	}
-
-	connectCtx, cancel := context.WithTimeout(ctx, s.connectTimeout)
-	defer cancel()
-
-	err := s.broker.Connect(connectCtx, ConnectOptions{
-		Server: s.server,
-		Token:  s.token,
-		Retry:  false,
-		OnConnect: func() {
-			s.logger.Info("connected", "server", s.server)
-		},
-	})
-	if err != nil {
-		return fmt.Errorf("connect error: %w", err)
-	}
-	defer s.broker.Disconnect(s.quiesceTimeout)
-
-	for range times {
-		opCtx, opCancel := context.WithTimeout(ctx, s.opTimeout)
-		err := s.broker.Unsubscribe(opCtx, deduped...)
-		opCancel()
-		if err != nil {
-			return fmt.Errorf("unsubscribe %v error: %w", deduped, err)
-		}
-	}
-
-	return nil
-}
-
 func dedupeTopics(topics []string) []string {
 	seen := make(map[string]struct{}, len(topics))
 	result := make([]string, 0, len(topics))

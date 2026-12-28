@@ -9,14 +9,7 @@
   "properties": {
     "$schema": {"type":"string", "minLength":1, "description":"Editor schema URL.", "examples":["https://raw.githubusercontent.com/yvvw/bemfa/main/config.schema.json"]},
     "mqtt": {"$ref":"#/$defs/mqtt"},
-    "rules": {"type":"array", "description":"Rules for incoming brightness commands.", "minItems":1, "uniqueItems":true, "items":{"$ref":"#/$defs/rule"}},
-    "unsubscribe": {
-      "type":"object", "additionalProperties":false, "description":"Settings for unsubscribe mode.",
-      "properties": {
-        "topics":{"type":"array", "minItems":1, "description":"Full topic names. Defaults to all rule topics.", "items":{"type":"string","pattern":"^[^+#\\s\\x00]+002$"}, "examples":[["ASSESTANT002"]]},
-        "times":{"type":"integer", "minimum":1, "default":1, "description":"Number of unsubscribe requests."}
-      }
-    }
+    "rules": {"type":"array", "description":"Rules for incoming brightness commands.", "minItems":1, "uniqueItems":true, "items":{"$ref":"#/$defs/rule"}}
   },
   "$defs": {
     "duration": {
