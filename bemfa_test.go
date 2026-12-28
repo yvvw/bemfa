@@ -57,13 +57,13 @@ func TestExampleRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for payload, want := range map[string]string{"on#1": "WOL", "on#2#0": "WINDOWS_SHUTDOWN", "on#3#1#3000": "WINDOWS_REBOOT"} {
+	for payload, want := range map[string]string{"on#1": "WOL", "on#2": "WINDOWS_SHUTDOWN", "on#3": "WINDOWS_REBOOT"} {
 		got := ""
 		d, err := action.Parse(c.Rules, action.Config{GOOS: "windows", Wake: func(context.Context, []byte, string) error { got = "WOL"; return nil }, Power: func(_ context.Context, name string) error { got = name; return nil }})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := d.Dispatch(t.Context(), "ASSESTANT002", []byte(payload), false); err != nil || got != want {
+		if err := d.Dispatch(t.Context(), "ASSESTANT009", []byte(payload), false); err != nil || got != want {
 			t.Fatalf("%s got %s %v", payload, got, err)
 		}
 	}
@@ -98,7 +98,7 @@ func TestParseArgs(t *testing.T) {
 
 func TestModes(t *testing.T) {
 	t.Setenv("BEMFA_TOKEN", "test")
-	setConfig(t, `{"rules":[{"type":"LIGHT","device":"ASSESTANT","payload":1,"actions":[{"type":"WOL","mac":"02:00:00:00:00:01"}]}]}`)
+	setConfig(t, `{"rules":[{"type":"CURTAIN","device":"ASSESTANT","payload":1,"actions":[{"type":"WOL","mac":"02:00:00:00:00:01"}]}]}`)
 	old := slog.Default()
 	defer slog.SetDefault(old)
 	for _, mode := range []string{"--watch", "--dry-run"} {
@@ -111,7 +111,7 @@ func TestModes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if r.opts.Server != defaultServer || r.calls != 1 || !slices.Equal(r.topics, []string{"ASSESTANT002"}) {
+		if r.opts.Server != defaultServer || r.calls != 1 || !slices.Equal(r.topics, []string{"ASSESTANT009"}) {
 			t.Fatal(mode, r.topics)
 		}
 		logs := buf.String()
@@ -124,7 +124,7 @@ func TestModes(t *testing.T) {
 	}
 }
 
-const sample = `{"rules":[{"type":"LIGHT","device":"ASSESTANT","payload":1,"actions":[{"type":"DELAY","duration":"1m30s"}]}]}`
+const sample = `{"rules":[{"type":"CURTAIN","device":"ASSESTANT","payload":1,"actions":[{"type":"DELAY","duration":"1m30s"}]}]}`
 
 func TestSchema(t *testing.T) {
 	t.Setenv("BEMFA_TOKEN", "test")
@@ -135,8 +135,8 @@ func TestSchema(t *testing.T) {
 	for _, pair := range [][2]string{
 		{`"rules"`, `"version":1,"rules"`},
 		{`"rules"`, `"mqtt":{"server":"tcp://host:1883"},"rules"`},
-		{"LIGHT", "light"},
-		{"LIGHT", "OUTLET"},
+		{"CURTAIN", "curtain"},
+		{"CURTAIN", "OUTLET"},
 		{"ASSESTANT", "#"},
 		{`"payload":1`, `"payload":"1"`},
 		{`"payload":1`, `"payload":101`},
@@ -158,10 +158,10 @@ func TestSchema(t *testing.T) {
 
 func TestRejectBeforeConnect(t *testing.T) {
 	t.Setenv("BEMFA_TOKEN", "test")
-	setConfig(t, strings.TrimSuffix(sample, `]}`)+`,{"type":"LIGHT","device":"ASSESTANT","payload":1,"actions":[{"type":"DELAY","duration":"2s"}]}]}`)
+	setConfig(t, strings.TrimSuffix(sample, `]}`)+`,{"type":"CURTAIN","device":"ASSESTANT","payload":1,"actions":[{"type":"DELAY","duration":"2s"}]}]}`)
 	for _, mode := range []string{"", "--watch", "--dry-run"} {
 		r := new(recorder)
-		if err := run(t.Context(), strings.Fields(mode), r); err == nil || !strings.Contains(err.Error(), "duplicate ASSESTANT002") || r.opts.Token != "" {
+		if err := run(t.Context(), strings.Fields(mode), r); err == nil || !strings.Contains(err.Error(), "duplicate ASSESTANT009") || r.opts.Token != "" {
 			t.Fatal(mode, err)
 		}
 	}

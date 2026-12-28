@@ -9,7 +9,7 @@
   },
   "rules": [
     {
-      "type": "LIGHT",
+      "type": "CURTAIN",
       "device": "ASSESTANT",
       "payload": 1,
       "actions": [
@@ -17,21 +17,21 @@
       ]
     },
     {
-      "type": "LIGHT",
+      "type": "CURTAIN",
       "device": "ASSESTANT",
       "payload": 2,
       "cooldown": "30s",
       "actions": [{ "type": "WINDOWS_SHUTDOWN" }]
     },
     {
-      "type": "LIGHT",
+      "type": "CURTAIN",
       "device": "ASSESTANT",
       "payload": 3,
       "cooldown": "30s",
       "actions": [{ "type": "WINDOWS_REBOOT" }]
     },
     {
-      "type": "LIGHT",
+      "type": "CURTAIN",
       "device": "ASSESTANT",
       "payload": 4,
       "actions": [

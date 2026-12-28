@@ -64,14 +64,14 @@ func Parse(rules []Rule, cfg Config) (*Dispatcher, error) {
 			return nil, fmt.Errorf("rules[%d]: %w", i, err)
 		}
 		if r.Payload < 1 || r.Payload > 100 || len(r.Actions) == 0 {
-			return nil, fmt.Errorf("rules[%d]: expected brightness 1..100 and actions", i)
+			return nil, fmt.Errorf("rules[%d]: expected opening 1..100 and actions", i)
 		}
 		if d.routes[topic] == nil {
 			d.routes[topic] = make(map[int]*route)
 			d.topics = append(d.topics, topic)
 		}
 		if d.routes[topic][r.Payload] != nil {
-			return nil, fmt.Errorf("rules[%d]: duplicate %s brightness %d", i, topic, r.Payload)
+			return nil, fmt.Errorf("rules[%d]: duplicate %s opening %d", i, topic, r.Payload)
 		}
 		rt := &route{cooldown: r.Cooldown.or(5 * time.Second)}
 		for j, a := range r.Actions {
@@ -124,14 +124,14 @@ func (d *Dispatcher) compile(a Action, cfg Config) (operation, error) {
 func (d *Dispatcher) Topics() []string { return slices.Clone(d.topics) }
 
 func (d *Dispatcher) Dispatch(ctx context.Context, topic string, payload []byte, dryRun bool) error {
-	level := brightness(payload)
+	level := opening(payload)
 	rt := d.routes[topic][level]
 	if rt == nil {
 		return nil
 	}
 	if dryRun {
 		for i, op := range rt.steps {
-			slog.Info("dry-run", "topic", topic, "brightness", level, "step", i+1, "action", op.name)
+			slog.Info("dry-run", "topic", topic, "opening", level, "step", i+1, "action", op.name)
 		}
 		return nil
 	}
