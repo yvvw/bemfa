@@ -1,6 +1,12 @@
 {
   "$schema": "https://raw.githubusercontent.com/yvvw/bemfa/main/config.schema.json",
-  "mqtt": { "token": "" },
+  "mqtt": {
+    "server": "ssl://bemfa.com:9503",
+    "token": "",
+    "allow_plaintext": false,
+    "connect_timeout": "5s",
+    "op_timeout": "5s"
+  },
   "rules": [
     {
       "type": "LIGHT",
