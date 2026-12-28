@@ -35,7 +35,7 @@ archives:
     wrap_in_directory: true
 
 snapshot:
-  version_template: "{{ .ShortCommit }}"
+  version_template: latest
 
 checksum:
   name_template: "checksums.txt"

@@ -36,7 +36,6 @@ jobs:
 
   release:
     needs: build
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency: bemfa-release
     permissions:
@@ -51,9 +50,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git tag -f bemfa "$GITHUB_SHA"
-          git push --force origin refs/tags/bemfa
-          if ! gh release view bemfa >/dev/null 2>&1; then
-            gh release create bemfa --verify-tag --title bemfa --notes 'Latest main build'
+          git tag -f latest HEAD
+          git push --force origin refs/tags/latest
+          if ! gh release view latest >/dev/null 2>&1; then
+            gh release create latest --verify-tag --latest --title latest --notes 'Latest build'
           fi
-          gh release upload bemfa dist/*.tar.gz dist/*.zip dist/checksums.txt --clobber
+          gh release upload latest dist/*.tar.gz dist/*.zip dist/checksums.txt --clobber
