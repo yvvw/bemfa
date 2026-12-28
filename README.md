@@ -51,7 +51,9 @@ bemfa dry-run --config custom.json
 
 ## 支持的动作
 
-- `WOL`：向指定 MAC 地址发送网络唤醒包，唤醒局域网内的目标电脑。
-- `WINDOWS_SHUTDOWN`：立即关闭运行 `bemfa` 的 Windows 电脑。
-- `WINDOWS_REBOOT`：立即重启运行 `bemfa` 的 Windows 电脑。
-- `DELAY`：等待 `duration` 指定的时长后，再执行下一个动作。
+| 动作 | 说明 |
+| --- | --- |
+| `WOL` | 向指定 MAC 地址发送网络唤醒包，唤醒局域网内的目标电脑。 |
+| `WINDOWS_SHUTDOWN` | 立即关闭运行 `bemfa` 的 Windows 电脑。 |
+| `WINDOWS_REBOOT` | 立即重启运行 `bemfa` 的 Windows 电脑。 |
+| `DELAY` | 等待 `duration` 指定的时长后，再执行下一个动作。 |
