@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -13,17 +14,51 @@ import (
 	"bemfa/internal/session"
 )
 
-func run(ctx context.Context, args []string, broker session.Broker) error {
-	mode := "subscribe"
-	if len(args) == 1 {
-		mode = args[0]
+func parseArgs(args []string) (string, string, error) {
+	usage := errors.New("usage: bemfa [-c FILE | --config FILE] [subscribe|unsubscribe|watch|dry-run]")
+	var mode, path string
+	for len(args) > 0 {
+		arg := args[0]
+		args = args[1:]
+		switch arg {
+		case "subscribe", "unsubscribe", "watch", "dry-run":
+			if mode != "" {
+				return "", "", usage
+			}
+			mode = arg
+		default:
+			key, value, inline := strings.Cut(arg, "=")
+			if path != "" || (key != "-c" && key != "--config") {
+				return "", "", usage
+			}
+			if !inline {
+				if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+					return "", "", usage
+				}
+				value, args = args[0], args[1:]
+			}
+			if value == "" {
+				return "", "", usage
+			}
+			path = value
+		}
 	}
-	if len(args) > 1 || (mode != "subscribe" && mode != "unsubscribe" && mode != "watch" && mode != "dry-run") {
-		return errors.New("usage: bemfa [subscribe|unsubscribe|watch|dry-run] (set BEMFA_CONFIG to select a file)")
+	if mode == "" {
+		mode = "subscribe"
 	}
-	path := os.Getenv("BEMFA_CONFIG")
+	if path == "" {
+		path = os.Getenv("BEMFA_CONFIG")
+	}
 	if path == "" {
 		path = "config.json"
+	}
+	return mode, path, nil
+}
+
+func run(ctx context.Context, args []string, broker session.Broker) error {
+	mode, path, err := parseArgs(args)
+	if err != nil {
+		return err
 	}
 	cfg, err := loadConfig(path)
 	if err != nil {

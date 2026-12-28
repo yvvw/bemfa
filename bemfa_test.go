@@ -69,6 +69,33 @@ func TestExampleRoutes(t *testing.T) {
 	}
 }
 
+func TestParseArgs(t *testing.T) {
+	t.Setenv("BEMFA_CONFIG", "")
+	if mode, path, err := parseArgs(nil); err != nil || mode != "subscribe" || path != "config.json" {
+		t.Fatal(mode, path, err)
+	}
+	t.Setenv("BEMFA_CONFIG", "env.json")
+	for _, tc := range []struct {
+		args       []string
+		mode, path string
+	}{
+		{nil, "subscribe", "env.json"},
+		{[]string{"-c", "my file.json"}, "subscribe", "my file.json"},
+		{[]string{"watch", "--config", "test.json"}, "watch", "test.json"},
+		{[]string{"--config=test.json", "dry-run"}, "dry-run", "test.json"},
+		{[]string{"unsubscribe", "-c=test.json"}, "unsubscribe", "test.json"},
+	} {
+		if mode, path, err := parseArgs(tc.args); err != nil || mode != tc.mode || path != tc.path {
+			t.Fatal(tc.args, mode, path, err)
+		}
+	}
+	for _, args := range [][]string{{"-c"}, {"--config="}, {"-c", "--config"}, {"-c", "a", "--config=b"}, {"watch", "subscribe"}, {"--unknown"}} {
+		if _, _, err := parseArgs(args); err == nil {
+			t.Fatal(args)
+		}
+	}
+}
+
 func TestModes(t *testing.T) {
 	t.Setenv("BEMFA_TOKEN", "test")
 	setConfig(t, `{"rules":[{"type":"LIGHT","device":"PC","payload":1,"actions":[{"type":"WOL","mac":"02:00:00:00:00:01"}]}]}`)

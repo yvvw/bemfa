@@ -18,7 +18,14 @@ Control a PC through a Bemfa MQTT light. Set `device` to `PC` and `type` to `LIG
 3. Run `bemfa watch` to inspect messages, then `bemfa dry-run` to preview actions. Stop each mode with Ctrl+C.
 4. Run `bemfa` to execute rules. Use `bemfa unsubscribe` to remove subscriptions.
 
-Use `BEMFA_CONFIG` to select another file. All modes validate the configuration against the embedded [JSON Schema](https://raw.githubusercontent.com/yvvw/bemfa/main/config.schema.json) before connecting. Restart after edits.
+Use `-c` or `--config` before or after the mode. The flag overrides `BEMFA_CONFIG`. By default, Bemfa reads `config.json` from the working directory.
+
+```sh
+bemfa -c custom.json watch
+bemfa dry-run --config custom.json
+```
+
+All modes validate the configuration against the embedded [JSON Schema](https://raw.githubusercontent.com/yvvw/bemfa/main/config.schema.json) before connecting. Restart after edits.
 
 ## Deployment
 
