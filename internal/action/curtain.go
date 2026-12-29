@@ -22,13 +22,6 @@ func (d *Duration) UnmarshalText(text []byte) error {
 	return nil
 }
 
-func (d Duration) or(fallback time.Duration) time.Duration {
-	if d == 0 {
-		return fallback
-	}
-	return time.Duration(d)
-}
-
 type Rule struct {
 	Type     DeviceType `json:"type"`
 	Device   string     `json:"device"`

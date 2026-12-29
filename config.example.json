@@ -12,8 +12,13 @@
       "type": "CURTAIN",
       "device": "ASSESTANT",
       "payload": 1,
+      "cooldown": "5s",
       "actions": [
-        { "type": "WOL", "mac": "02:00:00:00:00:01" }
+        {
+          "type": "WOL",
+          "mac": "02:00:00:00:00:01",
+          "interface": "br-lan"
+        }
       ]
     },
     {
@@ -34,9 +39,14 @@
       "type": "CURTAIN",
       "device": "ASSESTANT",
       "payload": 4,
+      "cooldown": "5s",
       "actions": [
         { "type": "DELAY", "duration": "10s" },
-        { "type": "WOL", "mac": "02:00:00:00:00:01" }
+        {
+          "type": "WOL",
+          "mac": "02:00:00:00:00:01",
+          "interface": "br-lan"
+        }
       ]
     }
   ]

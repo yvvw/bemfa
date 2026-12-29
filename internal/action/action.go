@@ -16,7 +16,6 @@ type Action struct {
 	MAC       string   `json:"mac"`
 	Interface string   `json:"interface"`
 	Duration  Duration `json:"duration"`
-	Timeout   Duration `json:"timeout"`
 }
 
 type Config struct {
@@ -26,9 +25,8 @@ type Config struct {
 }
 
 type operation struct {
-	name    string
-	timeout time.Duration
-	run     func(context.Context) error
+	name string
+	run  func(context.Context) error
 }
 
 type route struct {
@@ -39,9 +37,8 @@ type route struct {
 }
 
 type Dispatcher struct {
-	topics     []string
-	routes     map[string]map[int]*route
-	powerGuard gate
+	topics []string
+	routes map[string]map[int]*route
 }
 
 func Parse(rules []Rule, cfg Config) (*Dispatcher, error) {
@@ -73,9 +70,9 @@ func Parse(rules []Rule, cfg Config) (*Dispatcher, error) {
 		if d.routes[topic][r.Payload] != nil {
 			return nil, fmt.Errorf("rules[%d]: duplicate %s opening %d", i, topic, r.Payload)
 		}
-		rt := &route{cooldown: r.Cooldown.or(5 * time.Second)}
+		rt := &route{cooldown: time.Duration(r.Cooldown)}
 		for j, a := range r.Actions {
-			op, err := d.compile(a, cfg)
+			op, err := compile(a, cfg)
 			if err != nil {
 				return nil, fmt.Errorf("rules[%d].actions[%d]: %w", i, j, err)
 			}
@@ -86,8 +83,8 @@ func Parse(rules []Rule, cfg Config) (*Dispatcher, error) {
 	return d, nil
 }
 
-func (d *Dispatcher) compile(a Action, cfg Config) (operation, error) {
-	op := operation{name: a.Type, timeout: a.Timeout.or(10 * time.Second)}
+func compile(a Action, cfg Config) (operation, error) {
+	op := operation{name: a.Type}
 	switch a.Type {
 	case "WOL":
 		packet, err := magicPacket(a.MAC)
@@ -99,19 +96,16 @@ func (d *Dispatcher) compile(a Action, cfg Config) (operation, error) {
 		if cfg.GOOS != "windows" {
 			return op, fmt.Errorf("%s requires Windows", a.Type)
 		}
-		op.run = func(ctx context.Context) error { return d.powerGuard.execute(ctx, cfg.Power, a.Type) }
+		op.run = func(ctx context.Context) error { return cfg.Power(ctx, a.Type) }
 	case "DELAY":
 		if a.Duration <= 0 {
 			return op, errors.New("DELAY requires duration")
 		}
-		op.timeout = 0
 		op.run = func(ctx context.Context) error {
-			timer := time.NewTimer(time.Duration(a.Duration))
-			defer timer.Stop()
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
-			case <-timer.C:
+			case <-time.After(time.Duration(a.Duration)):
 				return nil
 			}
 		}
@@ -129,22 +123,21 @@ func (d *Dispatcher) Dispatch(ctx context.Context, topic string, payload []byte,
 	if rt == nil {
 		return nil
 	}
-	if dryRun {
-		for i, op := range rt.steps {
-			slog.Info("dry-run", "topic", topic, "opening", level, "step", i+1, "action", op.name)
+	if !dryRun && rt.cooldown > 0 {
+		if !rt.mu.TryLock() {
+			return nil
 		}
-		return nil
+		defer rt.mu.Unlock()
+		if time.Now().Before(rt.next) {
+			return nil
+		}
+		defer func() { rt.next = time.Now().Add(rt.cooldown) }()
 	}
-	// Drop overlapping messages instead of queuing stale commands.
-	if !rt.mu.TryLock() {
-		return nil
-	}
-	defer rt.mu.Unlock()
-	if time.Now().Before(rt.next) {
-		return nil
-	}
-	defer func() { rt.next = time.Now().Add(rt.cooldown) }()
-	for _, op := range rt.steps {
+	for i, op := range rt.steps {
+		if dryRun {
+			slog.Info("dry-run", "topic", topic, "opening", level, "step", i+1, "action", op.name)
+			continue
+		}
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -156,10 +149,10 @@ func (d *Dispatcher) Dispatch(ctx context.Context, topic string, payload []byte,
 }
 
 func (op operation) execute(ctx context.Context) error {
-	if op.timeout == 0 {
+	if op.name == "DELAY" {
 		return op.run(ctx)
 	}
-	ctx, cancel := context.WithTimeout(ctx, op.timeout)
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	err := op.run(ctx)
 	if ctx.Err() != nil {

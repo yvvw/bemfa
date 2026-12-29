@@ -5,29 +5,7 @@ import (
 	"errors"
 	"os/exec"
 	"runtime"
-	"sync"
-	"time"
 )
-
-type gate struct {
-	mu   sync.Mutex
-	next time.Time
-}
-
-func (g *gate) execute(ctx context.Context, run func(context.Context, string) error, kind string) error {
-	if !g.mu.TryLock() {
-		return errors.New("power action in progress")
-	}
-	defer g.mu.Unlock()
-	if time.Now().Before(g.next) {
-		return errors.New("power action cooling down")
-	}
-	if err := run(ctx, kind); err != nil {
-		return err
-	}
-	g.next = time.Now().Add(30 * time.Second)
-	return nil
-}
 
 func windowsPower(ctx context.Context, kind string) error {
 	if runtime.GOOS != "windows" {

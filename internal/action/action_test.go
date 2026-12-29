@@ -9,6 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -29,7 +30,7 @@ func TestOpening(t *testing.T) {
 	}
 }
 
-func TestPowerGuard(t *testing.T) {
+func TestPowerWithoutCooldown(t *testing.T) {
 	rules := []Rule{curtain(2, Action{Type: "WINDOWS_SHUTDOWN"}), curtain(3, Action{Type: "WINDOWS_REBOOT"})}
 	if _, err := Parse(rules, Config{GOOS: "linux"}); err == nil {
 		t.Fatal("accepted Windows action")
@@ -37,7 +38,7 @@ func TestPowerGuard(t *testing.T) {
 	var calls atomic.Int32
 	d, err := Parse(rules, Config{GOOS: "windows", Power: func(_ context.Context, name string) error {
 		calls.Add(1)
-		if name != "WINDOWS_SHUTDOWN" {
+		if name != "WINDOWS_SHUTDOWN" && name != "WINDOWS_REBOOT" {
 			t.Error(name)
 		}
 		return nil
@@ -60,8 +61,8 @@ func TestPowerGuard(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	if err := d.Dispatch(t.Context(), "ASSESTANT009", []byte("on#3"), false); err == nil || calls.Load() != 1 {
-		t.Fatal("power cooldown not shared")
+	if err := d.Dispatch(t.Context(), "ASSESTANT009", []byte("on#3"), false); err != nil || calls.Load() != 51 {
+		t.Fatalf("got %d calls, want 51, err=%v", calls.Load(), err)
 	}
 }
 
@@ -71,7 +72,9 @@ func TestSequence(t *testing.T) {
 	b.Interface = "eth1"
 	var got []string
 	failure := errors.New("failed")
-	d, err := Parse([]Rule{curtain(1, a, Action{Type: "DELAY", Duration: Duration(time.Millisecond)}, b, a)}, Config{Wake: func(_ context.Context, _ []byte, n string) error {
+	rule := curtain(1, a, Action{Type: "DELAY", Duration: Duration(time.Millisecond)}, b, a)
+	rule.Cooldown = Duration(time.Minute)
+	d, err := Parse([]Rule{rule}, Config{Wake: func(_ context.Context, _ []byte, n string) error {
 		got = append(got, n)
 		if n == "eth1" {
 			return failure
@@ -93,17 +96,27 @@ func TestSequence(t *testing.T) {
 }
 
 func TestCancellationAndTimeout(t *testing.T) {
-	a := Action{Type: "WOL", MAC: "02:00:00:00:00:01", Timeout: Duration(time.Millisecond)}
+	a := Action{Type: "WOL", MAC: "02:00:00:00:00:01"}
 	d, err := Parse([]Rule{curtain(1, Action{Type: "DELAY", Duration: Duration(time.Hour)}, a), curtain(2, a)}, Config{Wake: func(ctx context.Context, _ []byte, _ string) error { <-ctx.Done(); return ctx.Err() }})
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), time.Millisecond)
-	defer cancel()
-	if err := d.Dispatch(ctx, "ASSESTANT009", []byte("on#1"), false); !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatal(err)
-	}
-	if err := d.Dispatch(t.Context(), "ASSESTANT009", []byte("on#2"), false); !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatal(err)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+		defer cancel()
+		if err := d.Dispatch(ctx, "ASSESTANT009", []byte("on#1"), false); !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatal(err)
+		}
+		if elapsed := time.Since(start); elapsed != time.Minute {
+			t.Fatalf("DELAY canceled after %v", elapsed)
+		}
+		start = time.Now()
+		if err := d.Dispatch(t.Context(), "ASSESTANT009", []byte("on#2"), false); !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatal(err)
+		}
+		if elapsed := time.Since(start); elapsed != 10*time.Second {
+			t.Fatalf("WOL timed out after %v", elapsed)
+		}
+	})
 }
