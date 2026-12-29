@@ -112,7 +112,7 @@ func TestModes(t *testing.T) {
 			t.Fatal(mode, r.topics)
 		}
 		logs := buf.String()
-		if mode == "--watch" && (!strings.Contains(logs, "retained=true") || strings.Count(logs, "on#1") != 2) {
+		if !strings.Contains(logs, "retained=true") || strings.Count(logs, "on#1") != 2 {
 			t.Fatal(logs)
 		}
 		if mode == "--dry-run" && strings.Count(logs, "action=WOL") != 1 {

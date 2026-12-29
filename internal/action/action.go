@@ -125,10 +125,12 @@ func (d *Dispatcher) Dispatch(ctx context.Context, topic string, payload []byte,
 	}
 	if !dryRun && rt.cooldown > 0 {
 		if !rt.mu.TryLock() {
+			slog.Info("action skipped", "topic", topic, "opening", level, "reason", "busy")
 			return nil
 		}
 		defer rt.mu.Unlock()
 		if time.Now().Before(rt.next) {
+			slog.Info("action skipped", "topic", topic, "opening", level, "reason", "cooldown")
 			return nil
 		}
 		defer func() { rt.next = time.Now().Add(rt.cooldown) }()

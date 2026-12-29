@@ -124,7 +124,12 @@ func (s *Session) Subscribe(ctx context.Context, topics []string, handler Messag
 	}
 
 	onMessage := func(msg Message) {
-		if (msg.Retained && !s.includeRetained) || ctx.Err() != nil {
+		if ctx.Err() != nil {
+			return
+		}
+		s.logger.Info("message", "topic", msg.Topic, "payload", string(msg.Payload), "retained", msg.Retained)
+		if msg.Retained && !s.includeRetained {
+			s.logger.Info("message skipped", "topic", msg.Topic, "reason", "retained")
 			return
 		}
 		handler(msg)
@@ -209,6 +214,8 @@ func (s *Session) maintainSubscriptions(ctx context.Context, connected <-chan st
 			if err != nil {
 				s.logger.Warn("subscribe failed", "topic", topic, "retry_in", delay, "err", err)
 				failed = append(failed, topic)
+			} else {
+				s.logger.Info("subscribed", "topic", topic)
 			}
 		}
 		if len(failed) > 0 {
