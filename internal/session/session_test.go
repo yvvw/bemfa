@@ -32,13 +32,11 @@ func (b *syncBuffer) String() string {
 type fakeBroker struct {
 	mu sync.Mutex
 
-	connectFn     func(ctx context.Context, opts ConnectOptions) error
-	subscribeFn   func(ctx context.Context, topic string, handler MessageHandler) error
-	unsubscribeFn func(ctx context.Context, topics ...string) error
+	connectFn   func(ctx context.Context, opts ConnectOptions) error
+	subscribeFn func(ctx context.Context, topic string, handler MessageHandler) error
 
 	connectCalls     []ConnectOptions
 	subscribedTopics []string
-	unsubCalls       [][]string
 	disconnectCount  int
 	handlers         map[string]MessageHandler
 	lastOpts         ConnectOptions
@@ -81,19 +79,6 @@ func (f *fakeBroker) Subscribe(ctx context.Context, topic string, handler Messag
 	f.subscribedTopics = append(f.subscribedTopics, topic)
 	f.handlers[topic] = handler
 	f.mu.Unlock()
-	return nil
-}
-
-func (f *fakeBroker) Unsubscribe(ctx context.Context, topics ...string) error {
-	copied := append([]string(nil), topics...)
-	f.mu.Lock()
-	f.unsubCalls = append(f.unsubCalls, copied)
-	fn := f.unsubscribeFn
-	f.mu.Unlock()
-
-	if fn != nil {
-		return fn(ctx, copied...)
-	}
 	return nil
 }
 
@@ -214,13 +199,9 @@ func TestSessionSubscribeDeduplicatesAndDispatches(t *testing.T) {
 	}
 
 	fb.mu.Lock()
-	unsubCalls := append([][]string(nil), fb.unsubCalls...)
 	disconnects := fb.disconnectCount
 	fb.mu.Unlock()
 
-	if len(unsubCalls) != 1 || !reflect.DeepEqual(unsubCalls[0], wantTopics) {
-		t.Fatalf("unsubCalls = %v, want [%v]", unsubCalls, wantTopics)
-	}
 	if disconnects != 1 {
 		t.Fatalf("disconnectCount = %d, want 1", disconnects)
 	}
@@ -377,60 +358,6 @@ func TestSessionSubscribeCancelDuringInitialConnectRetry(t *testing.T) {
 		t.Fatal("Subscribe did not return promptly after cancel")
 	}
 
-	fb.mu.Lock()
-	unsubs := len(fb.unsubCalls)
-	fb.mu.Unlock()
-	if unsubs != 0 {
-		t.Fatalf("expected no unsubscribe calls when never connected, got %d", unsubs)
-	}
-}
-
-func TestSessionSubscribeShutdownUnsubscribeTimeoutStillDisconnects(t *testing.T) {
-	fb := newFakeBroker()
-	fb.unsubscribeFn = func(ctx context.Context, _ ...string) error {
-		<-ctx.Done()
-		return ctx.Err()
-	}
-
-	logger, logs := newTestLogger()
-	s := newTestSession(fb, logger, "tok")
-
-	ctx, cancel := context.WithCancel(context.Background())
-	errCh := make(chan error, 1)
-	go func() {
-		errCh <- s.Subscribe(ctx, []string{"t1"}, func(Message) {})
-	}()
-
-	deadline := time.Now().Add(time.Second)
-	for time.Now().Before(deadline) {
-		fb.mu.Lock()
-		n := len(fb.subscribedTopics)
-		fb.mu.Unlock()
-		if n == 1 {
-			break
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-
-	cancel()
-	select {
-	case err := <-errCh:
-		if err != nil {
-			t.Fatalf("expected nil on shutdown unsubscribe timeout, got %v", err)
-		}
-	case <-time.After(time.Second):
-		t.Fatal("Subscribe did not return after unsubscribe timeout")
-	}
-
-	fb.mu.Lock()
-	disconnects := fb.disconnectCount
-	fb.mu.Unlock()
-	if disconnects != 1 {
-		t.Fatalf("disconnectCount = %d, want 1", disconnects)
-	}
-	if !strings.Contains(logs.String(), "unsubscribe failed") {
-		t.Fatalf("expected unsubscribe timeout warning in logs, got %s", logs.String())
-	}
 }
 
 func TestSessionSubscribeValidation(t *testing.T) {

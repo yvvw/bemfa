@@ -40,7 +40,6 @@ type ConnectOptions struct {
 type Broker interface {
 	Connect(ctx context.Context, opts ConnectOptions) error
 	Subscribe(ctx context.Context, topic string, handler MessageHandler) error
-	Unsubscribe(ctx context.Context, topics ...string) error
 	Disconnect(quiesce time.Duration)
 }
 
@@ -57,7 +56,7 @@ type Config struct {
 	RetryInterval   time.Duration
 }
 
-// Session manages MQTT subscribe and unsubscribe lifecycles over a Broker seam.
+// Session maintains MQTT subscriptions across reconnects.
 type Session struct {
 	includeRetained bool
 	server          string
@@ -111,7 +110,7 @@ func New(cfg Config) *Session {
 }
 
 // Subscribe connects with retry, deduplicates and subscribes topics on every connect,
-// dispatches inbound messages, and performs bounded unsubscribe and disconnect on ctx cancellation.
+// dispatches inbound messages, and disconnects on ctx cancellation.
 func (s *Session) Subscribe(ctx context.Context, topics []string, handler MessageHandler) error {
 	deduped := dedupeTopics(topics)
 	if len(deduped) == 0 {
@@ -159,15 +158,10 @@ func (s *Session) Subscribe(ctx context.Context, topics []string, handler Messag
 		}
 		return fmt.Errorf("connect error: %w", err)
 	}
+	// Clean Session releases subscriptions without sending UNSUBSCRIBE for topics shared with other clients.
 	defer s.broker.Disconnect(s.quiesceTimeout)
 
 	s.maintainSubscriptions(ctx, connected, deduped, onMessage)
-
-	unsubCtx, cancel := context.WithTimeout(context.Background(), s.opTimeout)
-	defer cancel()
-	if err := s.broker.Unsubscribe(unsubCtx, deduped...); err != nil {
-		s.logger.Warn("unsubscribe failed", "topics", deduped, "err", err)
-	}
 
 	return nil
 }

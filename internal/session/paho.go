@@ -28,6 +28,7 @@ func (b *pahoBroker) Connect(ctx context.Context, opts ConnectOptions) error {
 	clientOpts := mqtt.NewClientOptions().
 		AddBroker(opts.Server).
 		SetClientID(opts.Token).
+		SetCleanSession(true).
 		SetTLSConfig(&tls.Config{MinVersion: tls.VersionTLS12}).
 		SetOrderMatters(false).
 		SetConnectRetry(opts.Retry).
@@ -113,16 +114,6 @@ func (b *pahoBroker) Subscribe(ctx context.Context, topic string, handler Messag
 		return errors.New("subscription denied")
 	}
 	return nil
-}
-
-func (b *pahoBroker) Unsubscribe(ctx context.Context, topics ...string) error {
-	c := b.getClient()
-	if c == nil {
-		return errors.New("mqtt client is not connected")
-	}
-
-	token := c.Unsubscribe(topics...)
-	return waitToken(ctx, token)
 }
 
 func (b *pahoBroker) Disconnect(quiesce time.Duration) {

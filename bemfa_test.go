@@ -30,17 +30,14 @@ func (r *recorder) Connect(_ context.Context, opts session.ConnectOptions) error
 	return nil
 }
 func (r *recorder) Subscribe(_ context.Context, topic string, h session.MessageHandler) error {
+	r.calls++
+	r.topics = append(r.topics, topic)
 	h(session.Message{Topic: topic, Payload: []byte("on#1"), Retained: true})
 	h(session.Message{Topic: topic, Payload: []byte("on#1")})
 	r.cancel()
 	return nil
 }
 func (r *recorder) Disconnect(time.Duration) {}
-func (r *recorder) Unsubscribe(_ context.Context, topics ...string) error {
-	r.calls++
-	r.topics = topics
-	return nil
-}
 
 func setConfig(t *testing.T, data string) {
 	t.Helper()
